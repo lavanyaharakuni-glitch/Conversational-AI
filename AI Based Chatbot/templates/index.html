@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ConversaAI — Intelligent Conversational AI Engine</title>
+  <meta name="description" content="ConversaAI is a production-grade conversational AI platform powered by Flask, real-time NLP preprocessing, and Google Gemini API.">
+  
+  <!-- Modern Typography: Plus Jakarta Sans, Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Font Awesome 6 Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Core Stylesheet -->
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="app-layout" id="appLayout">
+    
+    <!-- Mobile Sidebar Backdrop Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- ==================================================== -->
+    <!-- 1. LEFT SIDEBAR: CONVERSATION HISTORY                -->
+    <!-- ==================================================== -->
+    <aside class="sidebar" id="sidebar">
+      
+      <!-- Top Brand Header -->
+      <div class="sidebar-brand-wrapper">
+        <div class="brand-logo-row">
+          <div class="brand-sparkle-icon">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2L14.4 8.6L21 11L14.4 13.4L12 20L9.6 13.4L3 11L9.6 8.6L12 2Z" fill="url(#sparkleGradientPrimary)"/>
+              <path d="M19 16L20.2 19L23 20L20.2 21L19 24L17.8 21L15 20L17.8 19L19 16Z" fill="url(#sparkleGradientSecondary)" transform="scale(0.7) translate(6, 4)"/>
+              <defs>
+                <linearGradient id="sparkleGradientPrimary" x1="3" y1="2" x2="21" y2="20" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#8B5CF6"/>
+                  <stop offset="0.5" stop-color="#6366F1"/>
+                  <stop offset="1" stop-color="#3B82F6"/>
+                </linearGradient>
+                <linearGradient id="sparkleGradientSecondary" x1="15" y1="16" x2="23" y2="24" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#C084FC"/>
+                  <stop offset="1" stop-color="#818CF8"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div class="brand-info-col">
+            <div class="brand-name-row">
+              <h1 class="brand-title">ConversaAI</h1>
+              <span class="status-indicator-badge" title="AI Engine Online">
+                <span class="status-dot-pulse"></span>
+                <span class="status-badge-text">AI Online</span>
+              </span>
+            </div>
+            <span class="brand-subtitle">Intelligent Conversation Engine</span>
+          </div>
+        </div>
+
+        <!-- Mobile Close Sidebar Button -->
+        <button class="mobile-sidebar-close-btn" id="mobileSidebarClose" aria-label="Close sidebar">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Action: + New Conversation Button -->
+      <div class="sidebar-action-container">
+        <button class="btn-new-conversation" id="btnNewConversation">
+          <i class="fa-solid fa-plus plus-icon"></i>
+          <span>+ New Conversation</span>
+        </button>
+      </div>
+
+      <!-- Search Conversations Input -->
+      <div class="search-conversations-container">
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+        <input 
+          type="text" 
+          id="searchConversationsInput" 
+          class="search-conversations-input" 
+          placeholder="Search conversations..." 
+          aria-label="Search conversations"
+        >
+        <button class="search-clear-btn" id="searchClearBtn" aria-label="Clear search" style="display: none;">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Conversation History List (Grouped by Date) -->
+      <div class="conversation-history-list" id="conversationHistoryList">
+        <!-- Injected via JavaScript (Today, Yesterday, Previous 7 Days, Older) -->
+      </div>
+
+      <!-- Sidebar Bottom Controls -->
+      <div class="sidebar-footer">
+        <button class="sidebar-footer-action-btn" id="btnSettingsSidebar">
+          <i class="fa-solid fa-sliders"></i>
+          <span>Settings</span>
+        </button>
+        <button class="sidebar-footer-action-btn" id="btnClearAllHistorySidebar" title="Clear all chat history">
+          <i class="fa-regular fa-trash-can"></i>
+          <span>Clear History</span>
+        </button>
+      </div>
+
+    </aside>
+
+    <!-- ==================================================== -->
+    <!-- 2. CENTER: MAIN CHAT WORKSPACE                       -->
+    <!-- ==================================================== -->
+    <main class="main-workspace" id="mainWorkspace">
+      
+      <!-- Top Header Navigation Bar -->
+      <header class="top-header" id="topHeader">
+        <div class="header-left">
+          <button class="mobile-menu-toggle-btn" id="mobileMenuToggle" aria-label="Toggle navigation drawer">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="header-title-container">
+            <h2 class="header-app-title">ConversaAI</h2>
+            <span class="header-app-desc">Gemini-powered conversational assistant</span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <!-- Connection Status Indicator -->
+          <div class="connection-status-pill" id="geminiConnectionStatus" title="Google Gemini API Status">
+            <span class="connection-dot" id="connectionDot"></span>
+            <span class="connection-text" id="connectionText">Gemini Connected</span>
+          </div>
+
+          <!-- Top Action Buttons -->
+          <button class="header-btn" id="btnHeaderNewChat" title="Start new conversation (Ctrl+N)">
+            <i class="fa-solid fa-plus"></i>
+            <span class="btn-text-desktop">New Chat</span>
+          </button>
+
+          <button class="header-btn" id="btnHeaderClearChat" title="Clear current conversation messages">
+            <i class="fa-regular fa-trash-can"></i>
+            <span class="btn-text-desktop">Clear Chat</span>
+          </button>
+
+          <button class="header-btn theme-toggle-btn" id="themeToggleBtn" title="Toggle Dark / Light mode">
+            <i class="fa-solid fa-moon theme-icon" id="themeIcon"></i>
+          </button>
+
+          <button class="header-btn context-toggle-btn" id="btnToggleContext" title="Toggle AI Context Panel">
+            <i class="fa-solid fa-brain"></i>
+            <span class="btn-text-desktop">Context</span>
+          </button>
+
+          <button class="header-btn" id="btnHeaderSettings" title="Configure AI model and preferences">
+            <i class="fa-solid fa-gear"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable Conversation Feed -->
+      <div class="chat-viewport" id="chatViewport">
+        
+        <!-- Welcome Screen (Shown when message feed is empty) -->
+        <section class="welcome-screen" id="welcomeScreen">
+          <div class="welcome-badge">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>Conversational Intelligence</span>
+          </div>
+          
+          <h2 class="welcome-heading">What can I help you build today?</h2>
+          <p class="welcome-subtitle">Ask questions, explore ideas, debug code, analyze concepts, or learn something new.</p>
+
+          <!-- 4 Curated Suggestion Cards -->
+          <div class="suggestion-grid" id="suggestionGrid">
+            
+            <div class="suggestion-card" data-prompt="Explain how RAG works">
+              <div class="suggestion-icon-badge icon-ai">
+                <i class="fa-solid fa-robot"></i>
+              </div>
+              <div class="suggestion-text-col">
+                <span class="suggestion-category">AI &amp; LLM</span>
+                <p class="suggestion-title">Explain how RAG works</p>
+              </div>
+              <i class="fa-solid fa-arrow-right suggestion-arrow"></i>
+            </div>
+
+            <div class="suggestion-card" data-prompt="Explain Spark partitioning">
+              <div class="suggestion-icon-badge icon-data">
+                <i class="fa-solid fa-database"></i>
+              </div>
+              <div class="suggestion-text-col">
+                <span class="suggestion-category">Data Engineering</span>
+                <p class="suggestion-title">Explain Spark partitioning</p>
+              </div>
+              <i class="fa-solid fa-arrow-right suggestion-arrow"></i>
+            </div>
+
+            <div class="suggestion-card" data-prompt="Build a Flask API">
+              <div class="suggestion-icon-badge icon-python">
+                <i class="fa-brands fa-python"></i>
+              </div>
+              <div class="suggestion-text-col">
+                <span class="suggestion-category">Python</span>
+                <p class="suggestion-title">Build a Flask API</p>
+              </div>
+              <i class="fa-solid fa-arrow-right suggestion-arrow"></i>
+            </div>
+
+            <div class="suggestion-card" data-prompt="Explain tokenization and embeddings">
+              <div class="suggestion-icon-badge icon-nlp">
+                <i class="fa-solid fa-network-wired"></i>
+              </div>
+              <div class="suggestion-text-col">
+                <span class="suggestion-category">NLP</span>
+                <p class="suggestion-title">Explain tokenization and embeddings</p>
+              </div>
+              <i class="fa-solid fa-arrow-right suggestion-arrow"></i>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- Message List Container -->
+        <div class="messages-container" id="messagesContainer">
+          <!-- Dynamically populated with chat message bubbles -->
+        </div>
+
+        <!-- AI Thinking / Generation State Indicator -->
+        <div class="ai-thinking-card" id="aiThinkingCard" style="display: none;">
+          <div class="ai-thinking-avatar">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+          </div>
+          <div class="ai-thinking-body">
+            <div class="thinking-header-row">
+              <span class="thinking-name">✦ ConversaAI</span>
+              <span class="thinking-status">is thinking...</span>
+            </div>
+            <div class="thinking-dots-animation">
+              <span class="dot dot-1"></span>
+              <span class="dot dot-2"></span>
+              <span class="dot dot-3"></span>
+            </div>
+            <span class="thinking-subtext">Processing your request...</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Bottom Fixed Message Composer -->
+      <footer class="message-composer-wrapper">
+        <div class="message-composer-container">
+          
+          <!-- File Attachment Preview Bar -->
+          <div class="attachment-preview-bar" id="attachmentPreviewBar" style="display: none;">
+            <div class="attachment-info">
+              <i class="fa-solid fa-paperclip attachment-icon"></i>
+              <span class="attachment-filename" id="attachmentFilename">file.txt</span>
+              <span class="attachment-filesize" id="attachmentFilesize">(0 KB)</span>
+            </div>
+            <button type="button" class="attachment-remove-btn" id="btnRemoveAttachment" title="Remove attachment">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <form class="message-composer-form" id="messageComposerForm">
+            
+            <!-- Hidden File Input for Attachments -->
+            <input 
+              type="file" 
+              id="fileAttachmentInput" 
+              accept=".txt,.py,.js,.ts,.html,.css,.json,.csv,.md,.sh,.sql,.yaml,.yml,.xml" 
+              style="display: none;"
+            >
+
+            <!-- Attachment Button -->
+            <button type="button" class="composer-action-btn" id="btnAttachment" title="Attach file or code snippet (.py, .js, .txt, .json, .md, .csv)">
+              <i class="fa-solid fa-paperclip"></i>
+            </button>
+
+            <!-- Auto-growing Textarea -->
+            <div class="textarea-wrapper">
+              <textarea 
+                id="messageInput" 
+                class="message-textarea" 
+                placeholder="Message ConversaAI... (Shift+Enter for new line)" 
+                rows="1" 
+                maxlength="8000"
+                aria-label="Message ConversaAI"
+              ></textarea>
+            </div>
+
+            <!-- Composer Actions (Char counter, Voice mic, Send) -->
+            <div class="composer-right-controls">
+              <span class="char-counter" id="charCounter">0 / 8000</span>
+              
+              <!-- Voice Microphone Button (Web Speech API) -->
+              <button type="button" class="composer-action-btn" id="btnVoiceInput" title="Voice Input (Click to speak)">
+                <i class="fa-solid fa-microphone"></i>
+              </button>
+
+              <!-- Send Button -->
+              <button type="submit" class="composer-send-btn" id="btnSendMessage" title="Send message (Enter)" disabled>
+                <i class="fa-solid fa-paper-plane send-icon"></i>
+              </button>
+            </div>
+
+          </form>
+
+          <div class="composer-disclaimer">
+            <span>ConversaAI combines real-time NLP preprocessing with Google Gemini AI. Always verify critical code before production.</span>
+          </div>
+
+        </div>
+      </footer>
+
+    </main>
+
+    <!-- ==================================================== -->
+    <!-- 3. RIGHT SIDEBAR: AI CONTEXT & TELEMETRY PANEL       -->
+    <!-- ==================================================== -->
+    <aside class="context-panel" id="contextPanel">
+      
+      <div class="context-header">
+        <div class="context-title-group">
+          <i class="fa-solid fa-brain context-header-icon"></i>
+          <div>
+            <h3 class="context-panel-title">Conversation Intelligence</h3>
+            <span class="context-panel-subtitle">Real-time NLP &amp; Pipeline</span>
+          </div>
+        </div>
+        <button class="context-close-btn" id="btnCloseContext" title="Close Context Panel">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
+
+      <div class="context-scroll-body">
+        
+        <!-- Detected Intent Section -->
+        <div class="context-card">
+          <div class="context-card-header">
+            <span class="context-card-label">Detected Intent</span>
+            <i class="fa-solid fa-crosshairs context-card-icon"></i>
+          </div>
+          <div class="intent-badge-container">
+            <span class="intent-badge" id="detectedIntentBadge">general_information</span>
+            <span class="intent-confidence" id="detectedIntentConfidence">95% match</span>
+          </div>
+        </div>
+
+        <!-- Detected Topics Section -->
+        <div class="context-card">
+          <div class="context-card-header">
+            <span class="context-card-label">Detected Topics</span>
+            <i class="fa-solid fa-tags context-card-icon"></i>
+          </div>
+          <div class="topics-tags-container" id="detectedTopicsContainer">
+            <span class="topic-tag">AI</span>
+            <span class="topic-tag">General</span>
+          </div>
+        </div>
+
+        <!-- Conversation Statistics Section -->
+        <div class="context-card">
+          <div class="context-card-header">
+            <span class="context-card-label">Conversation Statistics</span>
+            <i class="fa-solid fa-chart-simple context-card-icon"></i>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-item">
+              <span class="stat-value" id="statTotalMessages">0</span>
+              <span class="stat-label">Messages</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value" id="statUserMessages">0</span>
+              <span class="stat-label">User Messages</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value" id="statAiMessages">0</span>
+              <span class="stat-label">AI Messages</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value" id="statEstTokens">0</span>
+              <span class="stat-label">Est. Tokens</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Model Telemetry Section -->
+        <div class="context-card">
+          <div class="context-card-header">
+            <span class="context-card-label">AI Model</span>
+            <i class="fa-solid fa-microchip context-card-icon"></i>
+          </div>
+          <div class="model-telemetry-row">
+            <div class="model-name-group">
+              <span class="model-name" id="telemetryModelName">Gemini 2.5 Flash</span>
+              <span class="model-provider">Google AI Studio</span>
+            </div>
+            <div class="model-status-indicator">
+              <span class="status-dot-active"></span>
+              <span class="status-label">Connected</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Processing Pipeline Section -->
+        <div class="context-card">
+          <div class="context-card-header">
+            <span class="context-card-label">Processing Pipeline</span>
+            <i class="fa-solid fa-diagram-project context-card-icon"></i>
+          </div>
+          
+          <div class="pipeline-flow-container">
+            
+            <div class="pipeline-step" id="pipeStepInput">
+              <div class="pipe-indicator"><i class="fa-solid fa-keyboard"></i></div>
+              <div class="pipe-text">
+                <span class="pipe-title">User Input</span>
+                <span class="pipe-desc">Incoming message captured</span>
+              </div>
+            </div>
+
+            <div class="pipeline-arrow"><i class="fa-solid fa-arrow-down"></i></div>
+
+            <div class="pipeline-step" id="pipeStepNorm">
+              <div class="pipe-indicator"><i class="fa-solid fa-filter"></i></div>
+              <div class="pipe-text">
+                <span class="pipe-title">Text Normalization</span>
+                <span class="pipe-desc">Whitespace &amp; control sanitization</span>
+              </div>
+            </div>
+
+            <div class="pipeline-arrow"><i class="fa-solid fa-arrow-down"></i></div>
+
+            <div class="pipeline-step" id="pipeStepIntent">
+              <div class="pipe-indicator"><i class="fa-solid fa-bullseye"></i></div>
+              <div class="pipe-text">
+                <span class="pipe-title">Intent Detection</span>
+                <span class="pipe-desc">Classifier evaluation</span>
+              </div>
+            </div>
+
+            <div class="pipeline-arrow"><i class="fa-solid fa-arrow-down"></i></div>
+
+            <div class="pipeline-step" id="pipeStepTopics">
+              <div class="pipe-indicator"><i class="fa-solid fa-tag"></i></div>
+              <div class="pipe-text">
+                <span class="pipe-title">Topic Extraction</span>
+                <span class="pipe-desc">Keywords &amp; entity mapping</span>
+              </div>
+            </div>
+
+            <div class="pipeline-arrow"><i class="fa-solid fa-arrow-down"></i></div>
+
+            <div class="pipeline-step" id="pipeStepContext">
+              <div class="pipe-indicator"><i class="fa-solid fa-clock-rotate-left"></i></div>
+              <div class="pipe-text">
+                <span class="pipe-title">Context Processing</span>
+                <span class="pipe-desc">Multi-turn session assembly</span>
+              </div>
+            </div>
+
+            <div class="pipeline-arrow"><i class="fa-solid fa-arrow-down"></i></div>
+
+            <div class="pipeline-step" id="pipeStepGemini">
+              <div class="pipe-indicator"><i class="fa-solid fa-brain"></i></div>
+              <div class="pipe-text">
+                <span class="pipe-title">Gemini API</span>
+                <span class="pipe-desc">LLM inference execution</span>
+              </div>
+            </div>
+
+            <div class="pipeline-arrow"><i class="fa-solid fa-arrow-down"></i></div>
+
+            <div class="pipeline-step" id="pipeStepResponse">
+              <div class="pipe-indicator"><i class="fa-solid fa-check"></i></div>
+              <div class="pipe-text">
+                <span class="pipe-title">AI Response</span>
+                <span class="pipe-desc">Markdown &amp; syntax rendering</span>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </aside>
+
+  </div>
+
+  <!-- ==================================================== -->
+  <!-- 4. MODALS & OVERLAYS                                 -->
+  <!-- ==================================================== -->
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <i class="fa-solid fa-gear modal-icon"></i>
+          <h3>ConversaAI Settings</h3>
+        </div>
+        <button class="modal-close-btn" id="btnCloseSettingsModal" aria-label="Close settings">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        
+        <!-- Gemini Model Selection -->
+        <div class="form-group">
+          <label for="settingsModelSelect" class="form-label">
+            <span>Gemini Model</span>
+            <span class="form-label-badge">Official SDK</span>
+          </label>
+          <select id="settingsModelSelect" class="form-select">
+            <option value="gemini-3.6-flash" selected>Gemini 3.6 Flash (Fastest &amp; Real-time)</option>
+            <option value="gemini-3.7-flash">Gemini 3.7 Flash (Hybrid Reasoning)</option>
+            <option value="gemini-2.5-flash">Gemini 2.5 Flash (Advanced Thinking)</option>
+            <option value="gemini-2.0-flash">Gemini 2.0 Flash (Next-Gen Multimodal)</option>
+            <option value="gemini-1.5-flash">Gemini 1.5 Flash (Lightweight &amp; Efficient)</option>
+            <option value="gemini-1.5-pro">Gemini 1.5 Pro (Complex Reasoning)</option>
+          </select>
+          <span class="form-help">Select the Gemini model variant for response generation.</span>
+        </div>
+
+        <!-- Temperature Slider -->
+        <div class="form-group">
+          <div class="slider-label-row">
+            <label for="settingsTemperatureSlider" class="form-label">Temperature (Creativity)</label>
+            <span class="slider-val-display" id="temperatureValDisplay">0.7</span>
+          </div>
+          <input type="range" id="settingsTemperatureSlider" class="form-range" min="0.0" max="1.0" step="0.05" value="0.7">
+          <div class="slider-bounds-text">
+            <span>0.0 (Precise &amp; Factual)</span>
+            <span>1.0 (Creative &amp; Diverse)</span>
+          </div>
+        </div>
+
+        <!-- System Persona / Instruction Override -->
+        <div class="form-group">
+          <label for="settingsPersonaSelect" class="form-label">Assistant Persona</label>
+          <select id="settingsPersonaSelect" class="form-select">
+            <option value="default" selected>Default ConversaAI (Expert Software &amp; Tech Assistant)</option>
+            <option value="concise">Concise &amp; Direct (Minimal explanations, maximum code)</option>
+            <option value="educator">Socratic Educator (Step-by-step concepts with analogies)</option>
+            <option value="architect">Senior Systems Architect (Enterprise design &amp; trade-offs)</option>
+          </select>
+        </div>
+
+        <!-- Export & Backup Options -->
+        <div class="form-group">
+          <label class="form-label">Export Current Conversation</label>
+          <div class="export-btn-row">
+            <button type="button" class="btn-outline" id="btnExportMarkdown">
+              <i class="fa-brands fa-markdown"></i>
+              <span>Export as Markdown (.md)</span>
+            </button>
+            <button type="button" class="btn-outline" id="btnExportJson">
+              <i class="fa-solid fa-code"></i>
+              <span>Export as JSON (.json)</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="btnCancelSettings">Cancel</button>
+        <button type="button" class="btn-primary" id="btnSaveSettings">Save Preferences</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rename Conversation Modal -->
+  <div class="modal-backdrop" id="renameModal" style="display: none;">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <i class="fa-solid fa-pen-to-square modal-icon"></i>
+          <h3>Rename Conversation</h3>
+        </div>
+        <button class="modal-close-btn" id="btnCloseRenameModal" aria-label="Close rename modal">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="renameInput" class="form-label">Conversation Title</label>
+          <input type="text" id="renameInput" class="form-input" maxlength="100" placeholder="Enter conversation title...">
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="btnCancelRename">Cancel</button>
+        <button type="button" class="btn-primary" id="btnConfirmRename">Save Title</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Main JavaScript App -->
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
